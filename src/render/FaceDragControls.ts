@@ -72,6 +72,7 @@ export class FaceDragControls {
   private pending: Pending | null = null;
   private live: LiveDrag | null = null;
   private settle: Settle | null = null;
+  onCommit?: (move: Move) => void;
 
   constructor(
     cube: CubeMeshHandle,
@@ -103,11 +104,11 @@ export class FaceDragControls {
     );
   }
 
-  private collectStickers(): THREE.Mesh[] {
+  private collectCubeMeshes(): THREE.Mesh[] {
     const out: THREE.Mesh[] = [];
     for (const c of this.cube.cubies) {
       for (const ch of c.group.children) {
-        if (ch.userData?.face) out.push(ch as THREE.Mesh);
+        if ((ch as THREE.Mesh).isMesh) out.push(ch as THREE.Mesh);
       }
     }
     return out;
@@ -116,9 +117,22 @@ export class FaceDragControls {
   private onDown = (e: PointerEvent) => {
     if (this.animator.busy || this.busy) return;
     this.raycaster.setFromCamera(this.toNDC(e), this.camera);
-    const hits = this.raycaster.intersectObjects(this.collectStickers(), false);
-    if (hits.length === 0) return;
-    const hit = hits[0];
+    // First check if the pointer is on the cube at all (sticker OR body).
+    // If it's anywhere on the cube, suppress OrbitControls so camera doesn't
+    // rotate from in-cube drags.
+    const cubeHits = this.raycaster.intersectObjects(this.collectCubeMeshes(), false);
+    if (cubeHits.length === 0) return; // empty space — let OrbitControls handle it
+    this.orbit.beginExternalDrag();
+    e.stopImmediatePropagation();
+
+    // Pick the nearest sticker hit to drive face dragging.
+    const stickerHit = cubeHits.find((h) => (h.object as THREE.Mesh).userData?.face);
+    if (!stickerHit) {
+      // Hit only a body/bevel — block orbit but don't start a face drag.
+      try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+      return;
+    }
+    const hit = stickerHit;
     const sticker = hit.object as THREE.Mesh;
     const cubie = this.cube.cubies.find((c) => c.group === sticker.parent);
     if (!cubie) return;
@@ -142,9 +156,7 @@ export class FaceDragControls {
       hitWorldPoint: hit.point.clone(),
       cubieLatticePos: { ...cubie.pos },
     };
-    this.orbit.beginExternalDrag();
     try { this.canvas.setPointerCapture(e.pointerId); } catch {}
-    e.stopPropagation();
   };
 
   private onMove = (e: PointerEvent) => {
@@ -270,11 +282,13 @@ export class FaceDragControls {
     const live = this.live;
     this.live = null;
 
-    // Snap target: nearest of {-π/2, 0, +π/2}. Threshold at π/4.
+    // Snap target: nearest of {-π/2, 0, +π/2}. Threshold at π/8 (≈22.5°)
+    // — a quarter of a full turn, so a short flick commits.
     const HALF = Math.PI / 2;
+    const COMMIT = Math.PI / 8;
     let toAngle: number;
-    if (live.angle > Math.PI / 4) toAngle = HALF;
-    else if (live.angle < -Math.PI / 4) toAngle = -HALF;
+    if (live.angle > COMMIT) toAngle = HALF;
+    else if (live.angle < -COMMIT) toAngle = -HALF;
     else toAngle = 0;
     // Clamp from-angle to a sensible range so a wild drag doesn't trail forever.
     const fromAngle = THREE.MathUtils.clamp(live.angle, -Math.PI, Math.PI);
@@ -307,6 +321,7 @@ export class FaceDragControls {
     for (const c of layer) this.cube.root.attach(c.group);
     this.cube.root.remove(pivot);
 
+    let committed: Move | null = null;
     if (toAngle !== 0) {
       const finalSign = toAngle > 0 ? 1 : -1;
       const face = FACE_FROM_AXIS_LAYER[axis][String(layerValue) as '1' | '-1'];
@@ -318,13 +333,33 @@ export class FaceDragControls {
       for (const c of layer) {
         c.group.position.set(c.pos.x, c.pos.y, c.pos.z);
       }
+      committed = move;
     } else {
-      // Reverted — snap visuals back to lattice positions to clear any float drift.
+      // Reverted — snap positions back to lattice to clear float drift.
+      // Do NOT reset rotation: cubies may have accumulated rotation from prior
+      // moves, and pivot ended at angle 0 so attach() already restored the
+      // correct world rotation.
       for (const c of layer) {
         c.group.position.set(c.pos.x, c.pos.y, c.pos.z);
-        c.group.rotation.set(0, 0, 0);
       }
     }
     this.settle = null;
+    if (committed) this.onCommit?.(committed);
+  }
+
+  /** Abort any in-flight drag/settle. Caller is responsible for resetting
+   *  cubie transforms afterwards (e.g. via resetCubie). */
+  cancel(): void {
+    this.pending = null;
+    if (this.live) {
+      for (const c of this.live.layer) this.cube.root.attach(c.group);
+      this.cube.root.remove(this.live.pivot);
+      this.live = null;
+    }
+    if (this.settle) {
+      for (const c of this.settle.layer) this.cube.root.attach(c.group);
+      this.cube.root.remove(this.settle.pivot);
+      this.settle = null;
+    }
   }
 }

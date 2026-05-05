@@ -15,7 +15,7 @@ export type FaceKey = 'U' | 'D' | 'F' | 'B' | 'R' | 'L';
 
 const CUBIE = 0.96; // size of each cubie (gap = 0.04)
 const STICKER = 0.88; // sticker plane size
-const STICKER_OFFSET = CUBIE / 2 + 0.001;
+const STICKER_OFFSET = CUBIE / 2 + 0.005;
 
 function makeCubieMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
@@ -53,6 +53,8 @@ export interface Cubie {
   group: THREE.Group;
   // logical lattice position (-1, 0, 1) — updated after rotations
   pos: { x: number; y: number; z: number };
+  // original lattice position at construction; used for solved-state checks and reset
+  initialPos: { x: number; y: number; z: number };
 }
 
 export interface CubeMeshHandle {
@@ -95,10 +97,23 @@ export function buildCubeMesh(): CubeMeshHandle {
         }
 
         root.add(group);
-        cubies.push({ group, pos: { x, y, z } });
+        cubies.push({
+          group,
+          pos: { x, y, z },
+          initialPos: { x, y, z },
+        });
       }
     }
   }
 
   return { root, cubies };
+}
+
+/** Snap a cubie back to its original lattice position with identity rotation. */
+export function resetCubie(c: Cubie): void {
+  c.pos.x = c.initialPos.x;
+  c.pos.y = c.initialPos.y;
+  c.pos.z = c.initialPos.z;
+  c.group.position.set(c.initialPos.x, c.initialPos.y, c.initialPos.z);
+  c.group.quaternion.identity();
 }

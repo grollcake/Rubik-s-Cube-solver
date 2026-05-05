@@ -21,6 +21,7 @@ export class Animator {
   private cubies: Cubie[];
   private queue: Move[] = [];
   private active: Tween | null = null;
+  onCommit?: (move: Move) => void;
 
   constructor(root: THREE.Group, cubies: Cubie[]) {
     this.root = root;
@@ -33,6 +34,17 @@ export class Animator {
 
   get busy(): boolean {
     return this.active !== null || this.queue.length > 0;
+  }
+
+  /** Drop pending moves and abort any in-flight tween. Caller is expected
+   *  to reset cubie transforms afterwards (e.g. via resetCubie). */
+  cancel(): void {
+    this.queue.length = 0;
+    if (this.active) {
+      for (const c of this.active.layer) this.root.attach(c.group);
+      this.root.remove(this.active.pivot);
+      this.active = null;
+    }
   }
 
   update(dtMs: number): void {
@@ -73,5 +85,6 @@ export class Animator {
       c.group.position.set(c.pos.x, c.pos.y, c.pos.z);
     }
     this.active = null;
+    this.onCommit?.(move);
   }
 }

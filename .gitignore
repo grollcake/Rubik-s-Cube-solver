@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local agent / MCP state — not part of the project
+.omc/
+.openchrome/

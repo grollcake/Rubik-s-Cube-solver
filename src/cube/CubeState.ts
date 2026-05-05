@@ -3,6 +3,32 @@ import type { Cubie } from '../render/CubeMesh';
 import type { Move } from './moves';
 import { faceLayer, moveRotation } from './moves';
 
+const SOLVED_QUAT_EPS = 1e-3;
+const _idQuat = new THREE.Quaternion();
+
+function isCenter(c: Cubie): boolean {
+  let n = 0;
+  if (c.initialPos.x !== 0) n++;
+  if (c.initialPos.y !== 0) n++;
+  if (c.initialPos.z !== 0) n++;
+  return n === 1;
+}
+
+export function isSolved(cubies: Cubie[]): boolean {
+  for (const c of cubies) {
+    if (
+      c.pos.x !== c.initialPos.x ||
+      c.pos.y !== c.initialPos.y ||
+      c.pos.z !== c.initialPos.z
+    ) return false;
+    // Center cubies can have any 90°-multiple rotation around their face axis
+    // without changing visible colors — ignore their orientation here.
+    if (isCenter(c)) continue;
+    if (c.group.quaternion.angleTo(_idQuat) > SOLVED_QUAT_EPS) return false;
+  }
+  return true;
+}
+
 export function cubiesInLayer(cubies: Cubie[], move: Move): Cubie[] {
   const { axis, value } = faceLayer(move.face);
   return cubies.filter((c) => c.pos[axis] === value);

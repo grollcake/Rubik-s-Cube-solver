@@ -1,0 +1,127 @@
+:root {
+  --bg-0: #07070b;
+  --bg-1: #0f0f17;
+  --fg: #e7e7ee;
+  --fg-dim: #8b8a98;
+  --accent: #c084fc;
+  --accent-glow: rgba(192, 132, 252, 0.35);
+  --glass: rgba(20, 20, 30, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+
+  font: 14px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+
+body {
+  background:
+    radial-gradient(ellipse at top, #1a1230 0%, transparent 55%),
+    radial-gradient(ellipse at bottom right, #0f1a2e 0%, transparent 60%),
+    var(--bg-0);
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100svh;
+  overflow: hidden;
+}
+
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* HUD (top) */
+#hud {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  z-index: 10;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-cell {
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+  min-width: 80px;
+  text-align: center;
+}
+
+#hud-status { color: var(--accent); }
+
+/* Bottom panel */
+#panel {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  z-index: 10;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 12px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--glass-border);
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn.primary {
+  background: linear-gradient(180deg, rgba(192, 132, 252, 0.25), rgba(192, 132, 252, 0.10));
+  border-color: rgba(192, 132, 252, 0.45);
+  color: #fff;
+  box-shadow: 0 0 24px var(--accent-glow);
+}
+
+@media (max-width: 480px) {
+  .btn { padding: 10px 14px; font-size: 13px; }
+  .hud-cell { padding: 6px 10px; min-width: 64px; font-size: 11px; }
+}

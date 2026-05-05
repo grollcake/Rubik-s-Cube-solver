@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0a0a0f" />
+    <title>Rubik's Cube</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="stage"></canvas>
+      <header id="hud">
+        <div class="hud-cell" id="hud-status">SOLVED</div>
+        <div class="hud-cell" id="hud-moves">0 moves</div>
+        <div class="hud-cell" id="hud-timer">00:00</div>
+      </header>
+      <nav id="panel">
+        <button class="btn" id="btn-scramble">Scramble</button>
+        <button class="btn" id="btn-hint">Hint</button>
+        <button class="btn" id="btn-reset">Reset</button>
+      </nav>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
